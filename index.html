@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="狮耳情报" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>HS狮耳情报台 · 校园高价值信息筛选</title>
+  <link rel="manifest" href="./static/manifest.json" />
+  <link rel="stylesheet" href="./static/style.css?v=1797152602" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="mobileViewBtn" class="mobile-view-btn mobile-only" type="button" aria-label="切换板块">
+        <span id="mTokenDot" class="dot"></span>
+        <span id="mViewTitle">超核必看</span>
+        <span class="mv-caret">▾</span>
+      </button>
+      <span class="brand-mark">HS</span>
+      <span class="brand-name">狮耳情报台</span>
+      <span class="sep">/</span>
+      <div class="inline-stats">
+        <span>今日 <strong id="mTodayNew" class="num">-</strong></span>
+        <span>超核 <strong id="mSpotlight" class="num">-</strong></span>
+        <span>你能赚 <strong id="mEarner" class="num">-</strong></span>
+        <span>更新 <strong id="mLastSync" class="num">-</strong></span>
+        <button id="tokenBadge" class="token-pill" title="点击管理或更新 Token">
+          <span id="tokenDot" class="dot"></span>
+          <span id="tokenText">检测中</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <label class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索摘要、黑话、课程、金额... ( / )" />
+      </label>
+      <button id="btnMobileSearch" class="btn icon-btn mobile-only" type="button" aria-label="搜索">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      </button>
+      <button id="btnPush" class="btn desktop-only">推送</button>
+      <button id="btnReports" class="btn desktop-only">简报</button>
+      <button id="btnToken" class="btn desktop-only">凭证</button>
+      <button id="btnSync" class="btn btn-solid">同步</button>
+    </div>
+  </header>
+
+  <div id="mobileSearchBar" class="mobile-search-bar mobile-only hidden">
+    <input id="mobileSearchInput" type="search" placeholder="搜索摘要、黑话、课程、金额..." />
+    <button id="btnMobileSearchCancel" class="btn" type="button">取消</button>
+  </div>
+
+  <div id="syncBar" class="sync-bar hidden">
+    <span id="syncStage">准备同步...</span>
+    <div class="progress-track"><div id="syncProgress" class="progress-fill"></div></div>
+    <span id="syncPct" class="num">0%</span>
+  </div>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div id="mobileDrawerHead" class="mobile-drawer-head mobile-only">
+        <div class="mdh-stats">
+          <span>今日 <strong id="mdTodayNew" class="num">-</strong></span>
+          <span>超核 <strong id="mdSpotlight" class="num">-</strong></span>
+          <span>能赚 <strong id="mdEarner" class="num">-</strong></span>
+        </div>
+        <div class="mdh-meta">
+          <span id="mdLastSync" class="num">更新 -</span>
+          <span id="mdTokenText">Token 检测中</span>
+        </div>
+        <div class="mdh-actions mdh-actions-3">
+          <button id="mBtnPush" class="btn" type="button">微信推送</button>
+          <button id="mBtnReports" class="btn" type="button">每日简报</button>
+          <button id="mBtnToken" class="btn" type="button">登录凭证</button>
+        </div>
+      </div>
+      <div id="navGroups" class="nav-groups"></div>
+      <div class="sidebar-foot">
+        <button id="autoPollBtn" class="auto-poll-btn" title="点击暂停或开启后台分时段自动巡检">
+          <span id="autoPollDot" class="dot"></span>
+          <span id="autoPollText">自动巡检：加载中</span>
+        </button>
+        <div id="llmMeta" class="foot-line">引擎：-</div>
+        <div class="foot-line foot-shortcuts">快捷键：J/K 切换 · R 已读 · S 收藏 · C 复制</div>
+      </div>
+    </aside>
+
+    <section class="feed-pane">
+      <div class="toolbar">
+        <div class="seg" id="sortSeg">
+          <button class="seg-btn active" data-sort="priority">价值优先</button>
+          <button class="seg-btn" data-sort="latest">最新发布</button>
+        </div>
+        <select id="scoreFilter" class="select">
+          <option value="55" selected>≥55 有用</option>
+          <option value="70">≥70 高分</option>
+          <option value="80">≥80 极品</option>
+          <option value="0">0 全部</option>
+        </select>
+        <select id="campusFilter" class="select" title="按校区过滤线下单">
+          <option value="">全部校区</option>
+          <option value="minhang">闵行优先</option>
+          <option value="putuo">普陀优先</option>
+        </select>
+        <select id="genderFilter" class="select" title="过滤限性别单子">
+          <option value="">不限性别</option>
+          <option value="male">仅看男适</option>
+          <option value="female">仅看女适</option>
+        </select>
+        <div class="seg" id="quickTimeSeg" title="快捷时间窗口">
+          <button class="seg-btn" data-since="2" data-unit="h">2小时</button>
+          <button class="seg-btn" data-since="24" data-unit="h">今日</button>
+          <button class="seg-btn active" data-since="7" data-unit="d">7天</button>
+        </div>
+        <div class="since-box" title="自定义发布时间窗口（留空表示不限）">
+          <span class="since-lbl">近</span>
+          <input id="sinceVal" type="number" min="1" max="999" value="7" placeholder="不限" />
+          <select id="sinceUnit" class="select-inline">
+            <option value="m">分钟内</option>
+            <option value="h">小时内</option>
+            <option value="d" selected>天内</option>
+          </select>
+          <button id="sinceClear" class="since-clr" title="清除时间限制">×</button>
+        </div>
+        <select id="roleFilter" class="select">
+          <option value="" selected>全部流向</option>
+          <option value="earner_opportunity">仅看你能赚</option>
+          <option value="free_or_bargain">白嫖/捡漏</option>
+          <option value="seller_pitch">他人售卖</option>
+        </select>
+        <label class="chk"><input id="chkHideExpired" type="checkbox" /> 隐藏过期</label>
+        <label class="chk"><input id="chkHideRead" type="checkbox" /> 仅未读</label>
+        <button id="btnBatchRead" class="tiny-btn" title="将当前列表全部标为已读">全部已读</button>
+        <span id="resultCount" class="result-count num">-</span>
+      </div>
+      <div class="mobile-quickbar mobile-only">
+        <div class="seg" id="mQuickTime">
+          <button class="seg-btn" data-since="2" data-unit="h">2h</button>
+          <button class="seg-btn" data-since="24" data-unit="h">今日</button>
+          <button class="seg-btn active" data-since="7" data-unit="d">7天</button>
+        </div>
+        <select id="mCampusSelect" class="select m-campus-sel" aria-label="校区">
+          <option value="">全校</option>
+          <option value="minhang">闵行</option>
+          <option value="putuo">普陀</option>
+        </select>
+        <button id="btnOpenFilter" class="btn m-filter-btn" type="button">筛选</button>
+        <span id="mResultCount" class="result-count num">-</span>
+      </div>
+      <div id="briefingStrip" class="briefing-strip hidden"></div>
+      <div id="postList" class="feed-list"></div>
+    </section>
+
+    <aside id="detailPane" class="detail-pane">
+      <div id="detailContent" class="detail-empty">点击左侧任意情报查看完整原文、实体要素与评论</div>
+    </aside>
+  </div>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+  <nav id="mobileTabbar" class="mobile-tabbar mobile-only" aria-label="主导航">
+    <button class="tab-btn active" data-tab="spotlight" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>超核</span>
+    </button>
+    <button class="tab-btn" data-tab="代课被试" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span>代课</span>
+    </button>
+    <button class="tab-btn" data-tab="earner" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>能赚</span>
+    </button>
+    <button class="tab-btn" data-tab="考试学业" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>学业</span>
+    </button>
+    <button class="tab-btn" data-tab="__drawer" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      <span>全部</span>
+    </button>
+  </nav>
+
+  <div id="filterSheet" class="sheet-modal hidden" role="dialog" aria-label="高级筛选">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>筛选与个人画像</h2>
+        <button class="icon-close" data-close="filterSheet" aria-label="关闭">×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="sheet-row">
+          <span class="sheet-lbl">排序方式</span>
+          <div class="seg" id="mSortSeg">
+            <button class="seg-btn active" data-sort="priority">价值优先</button>
+            <button class="seg-btn" data-sort="latest">最新发布</button>
+          </div>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-lbl">我的校区</span>
+          <select id="mSheetCampus" class="select sheet-sel">
+            <option value="">全部校区</option>
+            <option value="minhang">闵行优先</option>
+            <option value="putuo">普陀优先</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-lbl">我的性别</span>
+          <select id="mSheetGender" class="select sheet-sel">
+            <option value="">不限性别</option>
+            <option value="male">仅看男适</option>
+            <option value="female">仅看女适</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-lbl">最低分值</span>
+          <select id="mSheetScore" class="select sheet-sel">
+            <option value="55">≥55 有用</option>
+            <option value="70">≥70 高分</option>
+            <option value="80">≥80 极品</option>
+            <option value="0">0 全部</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-lbl">金钱流向</span>
+          <select id="mSheetRole" class="select sheet-sel">
+            <option value="">全部流向</option>
+            <option value="earner_opportunity">仅看你能赚</option>
+            <option value="free_or_bargain">白嫖/捡漏</option>
+            <option value="seller_pitch">他人售卖</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-lbl">自定义时间</span>
+          <div class="since-box sheet-since">
+            <span class="since-lbl">近</span>
+            <input id="mSinceVal" type="number" min="1" max="999" value="7" placeholder="不限" />
+            <select id="mSinceUnit" class="select-inline">
+              <option value="m">分钟内</option>
+              <option value="h">小时内</option>
+              <option value="d" selected>天内</option>
+            </select>
+          </div>
+        </div>
+        <div class="sheet-checks">
+          <label class="chk sheet-chk"><input id="mChkHideExpired" type="checkbox" /> 隐藏过期</label>
+          <label class="chk sheet-chk"><input id="mChkHideRead" type="checkbox" /> 仅看未读</label>
+        </div>
+        <div class="sheet-actions">
+          <button id="mBtnBatchRead" class="btn" type="button">本页全部已读</button>
+          <button id="mBtnResetFilter" class="btn" type="button">重置</button>
+          <button id="mBtnCloseFilter" class="btn btn-solid" type="button">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tokenModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>更新 HS狮耳登录凭证</h2>
+        <button class="icon-close" data-close="tokenModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">方式一：粘贴新的 Access Token 或 Refresh Token（Refresh Token 约 30 天有效，系统会自动续期）：</p>
+        <label class="field-lbl">Access Token（可选）</label>
+        <textarea id="inputAccessToken" rows="2" placeholder="eyJhbGci..."></textarea>
+        <label class="field-lbl">Refresh Token（推荐）</label>
+        <textarea id="inputRefreshToken" rows="2" placeholder="eyJhbGci..."></textarea>
+        <div class="row-actions">
+          <button id="btnSaveToken" class="btn btn-solid">保存并校验</button>
+        </div>
+        <div class="hr"></div>
+        <p class="muted">方式二：调用本机抓包脚本刷新（刷完小程序关闭黑框后点导入）：</p>
+        <div class="row-actions">
+          <button id="btnLaunchCapture" class="btn">拉起抓包脚本</button>
+          <button id="btnImportCapture" class="btn">导入最新抓包凭证</button>
+        </div>
+        <div id="tokenMsg" class="notice hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportsModal" class="modal hidden">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h2>每日精选简报归档</h2>
+        <button class="icon-close" data-close="reportsModal" aria-label="关闭">×</button>
+      </div>
+      <div class="reports-grid">
+        <div id="reportList" class="report-nav"></div>
+        <article id="reportViewer" class="report-body">请选择左侧日期查看简报</article>
+      </div>
+    </div>
+  </div>
+
+  <div id="pushModal" class="modal hidden">
+    <div class="modal-box modal-push">
+      <div class="modal-head">
+        <h2>微信推送设置（PushPlus）</h2>
+        <button class="icon-close" data-close="pushModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body push-body">
+        <div class="push-top-row">
+          <span class="muted">每人可添加独立订阅（Token 自动脱敏）；随时改随时生效。</span>
+          <button id="btnNewSub" class="btn btn-solid" type="button">+ 新增订阅</button>
+        </div>
+        <div id="subList" class="sub-list"></div>
+        <form id="subForm" class="sub-form hidden">
+          <input type="hidden" id="subId" />
+          <div class="push-grid-2">
+            <label class="pf-field"><span>订阅昵称</span><input id="subNick" type="text" placeholder="例如：我的手机" maxlength="24" /></label>
+            <label class="pf-field"><span>PushPlus Token</span><input id="subToken" type="text" placeholder="粘贴 Token（编辑留空不变）" /></label>
+          </div>
+          <div class="push-grid-2">
+            <label class="pf-field"><span>我的校区</span><select id="subCampus" class="select"><option value="">全部校区</option><option value="minhang">闵行优先</option><option value="putuo">普陀优先</option></select></label>
+            <label class="pf-field"><span>我的性别</span><select id="subGender" class="select"><option value="">不限性别</option><option value="male">仅看男适</option><option value="female">仅看女适</option></select></label>
+          </div>
+          <div class="push-sec">
+            <label class="chk"><input id="subRtEnabled" type="checkbox" checked /> <strong>开启实时速报</strong>（发帖 1 小时内达标秒推）</label>
+            <div class="push-grid-2">
+              <label class="pf-field"><span>最低分门槛</span><select id="subRtScore" class="select"><option value="70">≥70 高分</option><option value="75">≥75 精选</option><option value="80" selected>≥80 极品</option><option value="85">≥85 超核</option><option value="90">≥90 必抢</option></select></label>
+              <label class="pf-field"><span>必推关键词（逗号分隔）</span><input id="subRtKws" type="text" placeholder="免费咖啡,显卡,某课程" /></label>
+            </div>
+            <div class="pf-field"><span>接收实时速报板块</span><div id="subRtCats" class="cat-checks"></div></div>
+            <div class="push-grid-2">
+              <label class="pf-field"><span>免打扰开始</span><input id="subQuietStart" type="time" value="23:30" /></label>
+              <label class="pf-field"><span>免打扰结束</span><input id="subQuietEnd" type="time" value="07:30" /></label>
+            </div>
+          </div>
+          <div class="push-sec">
+            <div class="push-top-row">
+              <label class="chk"><input id="subDigEnabled" type="checkbox" checked /> <strong>开启定时简报</strong></label>
+              <button id="btnAddDigTime" class="tiny-btn" type="button">+ 添加时间点</button>
+            </div>
+            <div id="subDigTimes" class="dig-times"></div>
+            <label class="chk"><input id="subTokAlert" type="checkbox" checked /> 抓包 Token 过期时发微信提醒（每天限 1 次）</label>
+          </div>
+          <div class="row-actions">
+            <button id="btnSaveSub" class="btn btn-solid" type="submit">保存配置</button>
+            <button id="btnCancelSub" class="btn" type="button">取消</button>
+          </div>
+          <div id="pushMsg" class="notice hidden"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="modal hidden">
+    <div class="modal-box" style="max-width:340px">
+      <div class="modal-head"><h2>访问密码验证</h2></div>
+      <div class="modal-body">
+        <p class="muted">请输入情报台访问密码（本机浏览器记住，免重复输入）：</p>
+        <input id="inputDashPwd" type="password" placeholder="输入访问密码" style="width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:6px;font-size:14px" />
+        <div id="authErr" class="notice err hidden"></div>
+        <button id="btnDashLogin" class="btn btn-solid" style="width:100%;padding:8px">进入情报台</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="imgLightbox" class="lightbox hidden" role="dialog" aria-label="图片预览">
+    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img id="lightboxImg" src="" alt="附图大图" />
+    <div class="lightbox-tip">长按图片可识别二维码 · 点击空白处关闭</div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script>window.HS_API_BASE = "https://hs-shieashboard-pkkymhuwam.cn-shanghai.fcapp.run";</script>
+  <script src="./static/app.js?v=1797152602"></script>
+</body>
+</html>

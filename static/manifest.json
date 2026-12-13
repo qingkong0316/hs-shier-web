@@ -1,0 +1,8 @@
+{
+  "name": "HS狮耳情报台",
+  "short_name": "狮耳情报",
+  "start_url": "../",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#ffffff"
+}
